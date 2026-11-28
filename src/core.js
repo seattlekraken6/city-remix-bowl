@@ -530,7 +530,7 @@ function newRoadPro(name,pos,num,hsName){newLeague();S.mode='pro';S.user=0;const
   S.road={stage:'hs',yr:0,hs:hs.replace(/ High$/,'')+' High',car:[],team:null,opps:[],sched:[],wk:0,post:null,sea:null,offers:null,stars:0,draft:null};
   S.road.team=hsTeam(100,S.road.hs,53);proIntoTeam(S.road.team,p);roadNewSeason();
   S.news=['Senior year at '+S.road.hs+'. Scouts will be watching. Play well and the big schools come calling.'];save();return p;}
-function roadLabel(){const R=S.road;return R.stage==='hs'?'Senior year · '+R.hs:R.stage==='col'?CLASS_YR[R.yr]+' year · '+COLLEGES[R.ci][0]:R.stage==='offers'?'Recruiting':'NFL Draft';}
+function roadLabel(){const R=S.road;return R.stage==='hs'?'Senior year · '+R.hs:R.stage==='col'?CLASS_YR[R.yr]+' year · '+COLLEGES[R.ci][0]:R.stage==='offers'?'Recruiting':'Pro Draft';}
 function roadNewSeason(){const R=S.road,T=R.team,p=proP(),hs=R.stage==='hs';R.wk=0;R.post=null;R.sea={gp:0,st:{},aw:[],done:false,champ:null};S.pro.sg=S.pro.sgp=0;S.pro.last=null;
   let id=101;T.w=T.l=T.pf=T.pa=0;
   if(hs){const names=shuffle(HS_NAMES.filter(n=>n+' High'!==R.hs)).slice(0,8);R.opps=names.map(n=>hsTeam(id++,n,rnd(49,56)));}
@@ -583,11 +583,11 @@ function roadCommit(i){const R=S.road;if(R.stage!=='offers'||!R.offers.includes(
   S.news.unshift('You committed to '+COLLEGES[i][0]+'.');save();}
 function roadProjection(){const p=proP(),R=S.road,bon=R.car.filter(c=>!c.hs).reduce((a,c)=>a+c.aw.reduce((x,w)=>x+(/Heisman|Defensive Player/.test(w)?4:/All-American/.test(w)?3:/All-Conference/.test(w)?1:/National champ/.test(w)?1:0),0),0);
   const sc=p.ovr+bon,pk=Math.max(1,Math.round((82-sc)*8));return {sc,pk,txt:pk<=10?'a top-10 pick':pk<=32?'a first-round pick':pk<=64?'a second-round pick':pk<=96?'a third-round pick':'undrafted, but teams will call'};}
-function roadDeclare(){const R=S.road;if(R.stage!=='col'||!R.sea||!R.sea.done||R.yr<2)return;R.stage='draft';R.draft=null;S.news.unshift('You declared for the '+S.season+' NFL Draft.');save();}
+function roadDeclare(){const R=S.road;if(R.stage!=='col'||!R.sea||!R.sea.done||R.yr<2)return;R.stage='draft';R.draft=null;S.news.unshift('You declared for the '+S.season+' Pro Draft.');save();}
 function roadDraft(){const R=S.road;if(R.stage!=='draft'||R.draft)return;const pr=roadProjection(),order=S.teams.slice().sort((a,b)=>ratings(a).ovr-ratings(b).ovr);
   let pk=clamp(pr.pk+rint(-5,5),1,999);let tid,txt;if(pk<=ROUNDS*32){tid=order[(pk-1)%32].id;txt='Round '+(Math.floor((pk-1)/32)+1)+', pick '+pk;}else{tid=pick(order.slice(0,12)).id;pk=0;txt='Undrafted free agent';}
   R.draft={pick:pk,tid,txt};save();}
-function roadToNFL(){const R=S.road;if(R.stage!=='draft'||!R.draft)return;const p=proP(),T=S.teams[R.draft.tid];
+function roadToPro(){const R=S.road;if(R.stage!=='draft'||!R.draft)return;const p=proP(),T=S.teams[R.draft.tid];
   R.team.roster.splice(R.team.roster.indexOf(p),1);const taken=new Set(T.roster.map(x=>x.num));if(taken.has(p.num)){const o=T.roster.find(x=>x.num===p.num);o.num=numFor(o.pos,taken);}
   T.roster.push(p);trimRoster(T,ROSTER_MAX);p.rk=S.season;S.user=T.id;R.stage='done';R.team=null;R.opps=null;R.sched=null;R.post=null;R.sea=null;
-  S.pro.sg=S.pro.sgp=0;S.pro.last=null;proGoals();S.news=[(R.draft.pick?T.name+' drafted '+p.n+' ('+R.draft.txt.toLowerCase()+').':p.n+' signed with '+T.name+' as an undrafted free agent.')+' Welcome to the NFL.'];save();}
+  S.pro.sg=S.pro.sgp=0;S.pro.last=null;proGoals();S.news=[(R.draft.pick?T.name+' drafted '+p.n+' ('+R.draft.txt.toLowerCase()+').':p.n+' signed with '+T.name+' as an undrafted free agent.')+' Welcome to the pros.'];save();}
