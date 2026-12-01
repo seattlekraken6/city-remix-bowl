@@ -134,7 +134,7 @@ function editor(U){const p=byId(U,UI.sel);if(!p){UI.sel=null;return '';}const c=
   <div class="row"><label for="edName">Name</label><input id="edName" value="${esc(p.n)}" maxlength="22" autocomplete="off"><label for="edNum">Number</label><input id="edNum" type="number" min="0" max="99" value="${p.num}" inputmode="numeric"><button class="btn sm" data-a="edSave">Save</button></div>
   <div class="row"><button class="btn sm" data-a="edUp"${c&&S.tp>=c?'':' disabled'}>${c?'Upgrade +1 overall ('+c+' point'+(c>1?'s':'')+')':'Maxed out'}</button><button class="btn ghost sm" data-a="edCap">${p.cap?'Remove captain':'Make captain'}</button>${['RB','WR','CB','S'].includes(p.pos)?`<button class="btn ghost sm" data-a="edKr"${p.kr?' disabled':''}>${p.kr?'Kick returner':'Set as kick returner'}</button>`:''}<button class="btn ghost sm" data-a="edRel">Release</button><button class="btn ghost sm" data-a="edClose">Close</button>${UI.edMsg?`<span class="${UI.edOk?'good':'bad'}">${esc(UI.edMsg)}</span>`:''}</div></section>`;}
 function vRoster(){const U=S.teams[S.user],fa=UI.rv==='fa';
-  let h='<div class="wrap">'+(fa?'':editor(U))+`<div class="row"><button class="btn ghost sm${fa?'':' sel'}" data-a="rv" data-v="team">My team</button><button class="btn ghost sm${fa?' sel':''}" data-a="rv" data-v="fa">Free agents (${S.fa.length})</button><span class="muted">${U.roster.length} of ${ROSTER_MAX} roster spots used</span></div>`;
+  let h='<div class="wrap">'+(fa?'':editor(U))+`<div class="row"><button class="btn ghost sm${fa?'':' sel'}" data-a="rv" data-v="team">My team</button><button class="btn ghost sm${fa?' sel':''}" data-a="rv" data-v="fa">Free agents (${S.fa.length})</button><span class="muted">${U.roster.length} of ${ROSTER_MAX} roster spots used</span></div>`+adTpHTML();
   h+='<div class="row">'+[['ALL','Everyone'],['OFF','Offense'],['DEF','Defense'],['K','Kicker']].map(f=>`<button class="btn ghost sm${UI.rf===f[0]?' sel':''}" data-a="rf" data-f="${f[0]}">${f[1]}</button>`).join('')+`<span class="muted">${fa?'Signing costs training points. You have '+S.tp+'.':'Tap a player to edit, upgrade, release, name a captain (up to 4) or choose your kick returner.'}</span>${fa&&UI.faMsg?`<span class="${UI.faOk?'good':'bad'}">${esc(UI.faMsg)}</span>`:''}</div>`;
   if(fa){const list=S.fa.filter(p=>FILT[UI.rf].includes(p.pos)).sort((a,b)=>b.ovr-a.ovr).slice(0,60);
     h+='<div class="card scroll"><table class="tbl"><thead><tr><th></th><th class="l">Free agent</th><th>Pos</th><th>Ovr</th><th class="l">Potential</th><th>Age</th><th>Spd</th><th>Your starter</th></tr></thead><tbody>';
@@ -257,6 +257,7 @@ function renderPanel(){const p=$('#panel'),g=gm;if(!g){p.innerHTML='';return;}le
 function togAsset(arr,id){const tr=UI.tr,i=arr.indexOf(id),mine=arr===tr.give||arr===tr.gk,n=mine?tr.give.length+tr.gk.length:tr.get.length+tr.tk.length;if(i>=0)arr.splice(i,1);else if(n<5)arr.push(id);tr.msg='';render();}
 const ACT={
   feedback(){sendFeedback();},
+  adtp(){adTp();},
   names(d){setNamePref(d.k);applyNames();save();render();},
   pick(d){UI.two=null;S.user=+d.id;UI.tab='home';S.news=['Welcome to '+S.teams[S.user].name+'. Trades are open until week '+TRADE_DEADLINE+'. You start with '+S.tp+' training points.'];save();render();},
   tab(d){UI.tab=d.t;UI.confirmNew=false;UI.tr.msg='';UI.edMsg='';UI.faMsg='';render();$('#view').scrollTop=0;},

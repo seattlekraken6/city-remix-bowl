@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Moving saved games</title>
+<!--
+  TNTgames: hands this game's saved progress to www.tntgames.fun.
+  The games used to run from this address inside tntgames.fun; now they run from tntgames.fun
+  itself. The site opens this page once, hidden, and copies the saves across. It only answers
+  tntgames.fun (and its own previews and local test copies).
+-->
+<script>
+(function () {
+  var SITE = /^https:\/\/(www\.)?tntgames\.fun$|^https:\/\/seattlekraken6-tntgames(-[a-z0-9-]+)?\.vercel\.app$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+  window.addEventListener("message", function (e) {
+    if (e.source !== window.parent || !SITE.test(e.origin)) return;
+    var m = e.data;
+    if (!m || m.tnt !== 1 || m.type !== "move") return;
+    var data = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        data[k] = localStorage.getItem(k);
+      }
+    } catch (err) { /* storage blocked: nothing to move */ }
+    window.parent.postMessage({ tnt: 1, type: "saves", data: data }, e.origin);
+  });
+})();
+</script>
