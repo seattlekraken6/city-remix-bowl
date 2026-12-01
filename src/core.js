@@ -118,11 +118,13 @@ function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt
 function fakeFor(full,used){for(let k=0;k<60;k++){const h=hashStr(full+'#'+k),n=FIRST[h%FIRST.length]+' '+LAST[(h>>>12)%LAST.length];if(!used.has(n)){used.add(n);return n;}}return pick(FIRST)+' '+pick(LAST);}
 function allPlayers(){const a=[];if(!S)return a;for(const T of S.teams)a.push(...T.roster);if(S.fa)a.push(...S.fa);if(S.draft&&S.draft.pool)a.push(...S.draft.pool);return a;}
 let REAL_IX=null;
+// REAL holds a fingerprint of each player's old short name, not the name itself.
+const nameId=n=>'~'+hashStr(String(n)).toString(36);
 function realIx(){if(REAL_IX)return REAL_IX;REAL_IX={};for(const t in REAL)REAL[t].forEach((r,i)=>{const k=r[0]+'|'+r[1];(REAL_IX[k]=REAL_IX[k]||[]).push([r[3],REALS[t][i]]);});return REAL_IX;}
 // Older saves only have the short names ("Patty M"); find each one's full name once.
 function ensureNames(){const ps=allPlayers(),used=new Set();
   if(S.nv!==2){const hx={};for(const t in REALH)REALH[t].forEach((h,i)=>hx[h]=REALS[t][i]);for(const p of ps)if(p.fn&&hx[hashStr(p.fn)])p.fn=hx[hashStr(p.fn)];S.nv=2;}
-  for(const p of ps){if(p.fn===undefined){const c=realIx()[p.n+'|'+p.pos];p.fn=c?((c.find(x=>x[0]===p.num)||c[0])[1]):null;}}
+  for(const p of ps){if(p.fn===undefined){const c=realIx()[nameId(p.n)+'|'+p.pos];p.fn=c?((c.find(x=>x[0]===p.num)||c[0])[1]):null;}}
   for(const p of ps){if(!p.fn)used.add(p.n);else if(p.mn)used.add(p.mn);}
   for(const p of ps)if(p.fn&&!p.mn)p.mn=fakeFor(p.fn,used);}
 function applyNames(walk){if(!S)return;ensureNames();const real=namePref()==='real',ren={};

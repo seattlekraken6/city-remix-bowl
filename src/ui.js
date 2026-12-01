@@ -32,8 +32,8 @@ function renderPick(){if(!S)newLeague();
     h+='</div></section>';}
   $('#view').innerHTML=h+'</div>';}
 // Sound-alike or made-up player names, chosen once on the start screen and changeable in Settings.
-function namesCard(){const r=namePref()==='real',ch=nameChosen(),b=(k,lab,on)=>`<button class="btn${on?'':' ghost'}" data-a="names" data-k="${k}" aria-pressed="${on}">${lab}</button>`;
-  return `<section class="card${ch?'':' hero'}"><p class="eyebrow">Player names</p>${ch?'':'<h2>Sound-alike or made up?</h2>'}<p class="muted">${ch?(r?'Every player has a name that sounds like the real one.':'Every player has a made-up name. Ratings, numbers and positions match the real rosters.')+' You can switch any time in Settings.':'Pick how the rosters read. Ratings, numbers and positions are the same either way, and you can switch any time in Settings.'}</p>
+function namesCard(){const r=namePref()==='real',ch=true,b=(k,lab,on)=>`<button class="btn${on?'':' ghost'}" data-a="names" data-k="${k}" aria-pressed="${on}">${lab}</button>`;
+  return `<section class="card${ch?'':' hero'}"><p class="eyebrow">Player names</p>${ch?'':'<h2>Sound-alike or made up?</h2>'}<p class="muted">${ch?(r?'Every player has a name that sounds like the real one.':'Every player has a made-up name.')+' You can switch any time in Settings.':'Pick how the rosters read. Ratings, numbers and positions are the same either way, and you can switch any time in Settings.'}</p>
   <div class="row">${b('fake','Made-up names',ch&&!r)}${b('real','Sound-alike names',ch&&r)}</div>${ch?'':`<p class="muted">For example: ${esc(nameEx(true))} or ${esc(nameEx(false))}.</p>`}</section>`;}
 function nameEx(real){const T=S&&S.teams&&S.teams.find(t=>t.abbr==='KC')||S.teams[0],p=T.roster.find(q=>q.fn&&q.pos==='QB')||T.roster.find(q=>q.fn);if(!p)return '';ensureNames();return (real?p.fn:p.mn)+', '+T.name+' QB';}
 function teamBlock(T,r){return `<div class="tb">${sw(T,'lg')}<div><b>${T.name}</b><span>${T.w}-${T.l}</span><div class="chips"><span class="chip">OFF ${r.off}</span><span class="chip">DEF ${r.def}</span></div></div></div>`;}
