@@ -131,12 +131,24 @@ function aiPlay(){const sit=situation(),d=gm.down,tg=gm.toGo;let pp=0.56;if(sit=
   if(gm.q>=4&&gm.them<gm.us)pp=Math.max(pp,0.75);const want=Math.random()<pp?'pass':'run',c=pickPlays(sit,6);return c.find(p=>p.t===want)||c[0];}
 function aiDefCall(){const c=pickCalls(situation(),3);let i=DCALLS.indexOf(pick(c));if((i===5||i===6)&&Math.random()>0.55+0.2*dk())i=pick([0,2,3]);gm.recentD=[DCALLS[i].n];return i;}
 function setHuddle(){gm.flag=null;gm.tab='S';gm.cele=null;gm.aud=null;gm.audK=null;const sit=situation();
+  // Before every fourth down on offense, ask: go for it, punt or kick a field goal.
+  gm.ask4=!gm.conv&&!gm.drill&&gm.down===4&&(gm.two||gm.poss==='U')&&!(gm.pro&&gm.pro.pos!=='QB');
   if(gm.two){gm.hs='O';gm.sug=pickPlays(sit,4);gm.sugD=pickCalls(sit,3);gm.twoPlay=null;setFormation(gm.sug[0],0);}
   else if(gm.poss==='A'){if(!gm.conv&&!gm.drill&&aiFourth())return;gm.aiNext=gm.aiFake||aiPlay();gm.aiFake=null;gm.sugD=pickCalls(sit,3);setFormation(gm.aiNext,gm.defCall||0);}
   else{gm.sug=gm.drill&&gm.drill.kind==='pass'?pickFrom(PB.filter(q=>q.t==='pass'&&q.g!=='T'),sit,4,gm.recent,false):pickPlays(sit,4);gm.aiDef=aiDefCall();setFormation(gm.sug[0],gm.aiDef);}
   gm.aiHurry=!gm.two&&gm.poss==='A'&&((gm.q===2&&gm.clock<120)||(gm.q===4&&gm.them<gm.us&&gm.clock<300));
   gm.phase='huddle';gm.pc=gm.drill?null:40;gm.preT=0;if(gm.poss==='A'){const late=(gm.q===2||gm.q===4)&&gm.clock<150,lead=gm.them-gm.us;gm.aiSnapAt=late&&gm.q===4&&lead>0?rint(1,3):late&&(gm.q===2||lead<=0)?31:rint(5,15);}
   aiTimeoutCheck();renderPanel();if(gm.pro&&gm.phase==='huddle')proHuddle();}
+function fourthGo(){if(!gm||gm.phase!=='huddle')return;gm.ask4=false;renderPanel();}
+// The coach's fourth-down advice for the team with the ball.
+function fourthAdvice(){const d=fgDist(),goal=gm.pos+gm.toGo>=100,us=gm.two?(gm.poss==='U'?gm.us:gm.them):gm.us,them=gm.two?(gm.poss==='U'?gm.them:gm.us):gm.them,lead=us-them,late=gm.q>=4&&gm.clock<240;
+  if(late&&lead<0&&(lead<-3||d>52))return ['go','You need points and time is short. Go for it.'];
+  if(gm.toGo<=1&&gm.pos>=40)return ['go','Only '+gm.toGo+' yard to go. Go for it.'];
+  if(goal&&gm.toGo<=2)return ['go','You\'re right at the goal line. Go for it.'];
+  if(d<=50)return ['fg','A '+d+'-yard field goal is a good chance at 3 points.'];
+  if(gm.q===5)return d<=57?['fg','In overtime, take the long field goal.']:['go','Too far to kick. Go for it.'];
+  if(gm.pos>=55&&gm.toGo<=3)return ['go','Short yardage in their territory. Going for it is worth the risk.'];
+  return ['punt','Punt it away and pin them deep.'];}
 function callPlay(p){if(!gm||gm.phase!=='huddle'||!p)return;if(p.fake&&(gm.down!==4||gm.conv))return;
   if(gm.two){if(gm.hs!=='O')return;gm.twoPlay=p;gm.lastPlay=p;gm.hs='D';gm.tab='S';gm.recent=[p.n,...gm.recent].slice(0,3);renderPanel();return;}if(!uoff())return;gm.lastPlay=p;gm.recent=[p.n,...gm.recent].slice(0,3);setFormation(p,gm.aiDef);gm.phase='presnap';renderPanel();}
 function callDef(i){if(!gm||gm.phase!=='huddle'||!DCALLS[i])return;if(gm.two){if(gm.hs!=='D')return;gm.hs=null;setFormation(gm.twoPlay,i);gm.phase='presnap';gm.preT=0;renderPanel();return;}if(uoff())return;gm.recentD=[DCALLS[i].n,...gm.recentD].slice(0,2);gm.recent=[gm.aiNext.n,...gm.recent].slice(0,3);setFormation(gm.aiNext,i);gm.phase='presnap';gm.preT=0;renderPanel();}
@@ -337,11 +349,14 @@ function resolvePass(){const b=gm.ball,rec=b.target,L=b.land,dR=Math.hypot(rec.x
   const sure=zx(rec,'hands')||zx(rec,'mismatch'),hawk=zx(D,'hawk')||zx(D,'lurker')&&(b.dist||0)<22,lock=zx(D,'lock')&&dD<2.6,picker=zx(D,'pick'),ham=zx(D,'hammer')&&dD<1.8,
     win=zx(rec,'seam')||zx(gm.by.QB,'dime')&&(b.dist||0)>=16;
   const im=(1+0.3*k)*(hawk?3:1)*(swat?3:1)*(picker?3.5:1)*(win?0.4:1);let out;
-  if(dR<=1.6&&inb){const pInt=sure?0:clamp((dD<1.0?(dD<dR?0.12:0.03):swat?0.05:0)*im,0,0.6),hands=rec.rp.ovr-(rec.role==='RB'||rec.role==='TE'?5:0);
+  // Nobody within 3 yards of where the ball comes down: the receiver always makes the catch, even if he has to reach for it.
+  const open=inb&&dD>=3&&dR<=3.2;
+  if(open)out='catch';
+  else if(dR<=1.6&&inb){const pInt=sure?0:clamp((dD<1.0?(dD<dR?0.12:0.03):swat?0.05:0)*im,0,0.6),hands=rec.rp.ovr-(rec.role==='RB'||rec.role==='TE'?5:0);
     let pC=clamp(0.96-(96-hands)/200-(dD<0.8?0.3:dD<1.6?0.15:dD<2.6?0.04:0)-dR*0.05-(lock?0.25:0)-0.04*k-(swat?0.3:0)-(ham?0.2:0)+(win&&dD<2.6?0.22:0)-(gm.wx.sky==='rain'?0.05:gm.wx.sky==='snow'?0.04:0)-(dD<3.5?clamp(((b.dist||0)-14)*0.014,0,0.3):0),0.05,0.97);if(sure)pC=Math.max(pC,0.96);
     out=Math.random()<pInt?'int':Math.random()<pC?'catch':(dD<1.8?'pbu':'drop');}
   else out=(dD<1.1&&inb&&!sure&&Math.random()<Math.min(0.6,0.15*im))?'int':'miss';
-  if(out==='catch'){gm.catchT=gm.t;rec.x=rec.x*0.4+L.x*0.6;rec.z=rec.z*0.4+L.z*0.6;rec.anim='carry';rec.slow=gm.t+0.2;gm.carrier=rec;gm.ball={held:rec};gm.caught=true;if(uo)gm.st.cmp++;PS(gm.by.QB).cmp++;PS(rec).rec++;
+  if(out==='catch'){if(open&&dR>1.6)flash('Great reach by '+rec.rp.n+'!');gm.catchT=gm.t;rec.x=rec.x*0.4+L.x*0.6;rec.z=rec.z*0.4+L.z*0.6;rec.anim='carry';rec.slow=gm.t+0.2;gm.carrier=rec;gm.ball={held:rec};gm.caught=true;if(uo)gm.st.cmp++;PS(gm.by.QB).cmp++;PS(rec).rec++;
     if((sure||win&&zx(rec,'seam'))&&dD<1.8)flash(xfName(rec.rp)+'! '+rec.rp.n+' holds on');else if(zx(gm.by.QB,'gun')&&gm.airYds>=15)flash('Gunslinger! '+gm.by.QB.rp.n+' threads it');else if(zx(gm.by.QB,'dime')&&gm.airYds>=18)flash('Dime Dropper! Right on the money');
     if(rec.z>=100)endPlay('td',100);else liveCall('catch',rec);}
   else if(out==='int'){D.anim='carry';gm.ball={held:D};gm.focus={x:D.x,z:D.z};gm.intBy=D;if(hawk||picker)gm.xfNote=xfName(D.rp)+'! ';startReturn(D,L.z);}
@@ -1141,12 +1156,13 @@ function initInput(){cv=document.getElementById('cv');ctx=cv.getContext('2d');
     else if(k==='KeyT'){if(ph==='huddle'||ph==='presnap')useTimeout(me);}
     else if((k==='KeyE'||k==='KeyF')&&ph==='live'&&gm.carrier&&gm.carrier.team===me)spin(me);
     else if(k==='KeyG'||(k==='KeyL'&&!gm.two)){if(ph==='live')userLateral(me);}
-    else if(k==='KeyR'){if(ph==='dead'&&gm.rec&&gm.rec.frames.length>5)startReplay([gm.rec]);else if(ph==='huddle'&&gm.lastPlay&&(gm.two?gm.hs==='O'&&offTeam===me:uoff()))callPlay(gm.lastPlay);}
+    else if(k==='KeyR'){if(ph==='dead'&&gm.rec&&gm.rec.frames.length>5)startReplay([gm.rec]);else if(ph==='huddle'&&!gm.ask4&&gm.lastPlay&&(gm.two?gm.hs==='O'&&offTeam===me:uoff()))callPlay(gm.lastPlay);}
     else if(k==='KeyK'){if(!gm.two||offTeam===me)spike();}
     else if(k==='KeyH'){if((ph==='huddle'||ph==='presnap')&&(uoff()||gm.two))toggleHurry();}
     else if(k==='Tab'||k==='KeyQ'||k==='KeyE'){if(ph==='huddle'){const off=gm.two?gm.hs==='O':uoff();const ids=GROUPS.map(x=>x[0]).filter(x=>off||x==='S'||x==='Q');const i=ids.indexOf(gm.tab);setTab(ids[(i+(k==='KeyQ'?ids.length-1:1))%ids.length]);}else switchCtl(me);}
     else if(/^(Digit|Numpad)[1-9]$/.test(k)){const n=+k.slice(-1);
-      if(ph==='huddle'){const L=listed();if(n<=L.length){if(gm.two){const who=gm.hs==='O'?offTeam:defTeam;if(who!==me)return;if(gm.hs==='O')callPlay(L[n-1]);else callDef(L[n-1]);}else if(uoff())callPlay(L[n-1]);else callDef(L[n-1]);}}
+      if(ph==='huddle'&&gm.ask4){if(gm.two?gm.hs==='O'&&offTeam===me:uoff()){if(n===1)fourthGo();else if(n===2&&gm.q!==5)punt();else if(n===3&&fgDist()<=57)tryFG(false);}}
+      else if(ph==='huddle'){const L=listed();if(n<=L.length){if(gm.two){const who=gm.hs==='O'?offTeam:defTeam;if(who!==me)return;if(gm.hs==='O')callPlay(L[n-1]);else callDef(L[n-1]);}else if(uoff())callPlay(L[n-1]);else callDef(L[n-1]);}}
       else if(ph==='presnap'&&gm.aud&&(!gm.two||offTeam===me)){if(gm.aud==='list'){const p=gm.audList&&gm.audList[n-1];if(p)audible(p);}else if(gm.aud==='hot'){if(gm.audK==null){if(gm.elig.some(e=>e.key===n)||gm.hotPool&&gm.hotPool.some(e=>e.key===n)){gm.audK=n;renderPanel();}}else if(n<=HOT.length)hotRoute(gm.audK,n-1);}}
       else if(ph==='pat'){if(n<=2&&(!gm.two||gm.poss===me))patPick(n===2);}
       else if(ph==='flag'){if(n<=2)flagPick(n===1);}

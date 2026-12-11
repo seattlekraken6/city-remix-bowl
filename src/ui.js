@@ -221,7 +221,13 @@ function renderPanel(){const p=$('#panel'),g=gm;if(!g){p.innerHTML='';return;}le
     const head=g.two?`<b>${offPick?pl(g.poss)+': pick a play':pl(def)+': pick a defense'}</b> · `:'';
     h='<div class="pbtabs">'+tabs.map(t=>`<button class="${g.tab===t[0]?'on':''}" data-a="pbtab" data-t="${t[0]}">${t[1]}</button>`).join('')+`<span class="muted">${head}${!offPick&&!g.two?esc(g.O.name)+' have the ball · ':''}${sit}${g.conv?' · Two-point try':''}${g.two?(offPick?' · '+pl(def)+', look away':' · '+pl(g.poss)+', look away'):''}</span></div>`;
     const keyN=i=>g.two&&(offPick?g.poss:def)==='A'?(i+6)%10:i+1;
-    if(offPick){if(g.tab==='T'&&!L.length)h+='<p class="muted">Fake punts and fake field goals show up here on fourth down.</p>';
+    if(offPick&&g.ask4){const d=fgDist(),adv=fourthAdvice(),k3=i=>g.two&&g.poss==='A'?(i+5)%10:i,rec=x=>adv[0]===x?' <span class="tag">Coach\'s pick</span>':'';
+      h=`<div class="fourth"><b class="res">${g.two?pl(g.poss)+' · ':''}Fourth down! ${downText(g.down,g.toGo,g.pos)}</b><p class="muted">What do you want to do? Coach: ${adv[1]}</p><div class="row">`+
+        `<button class="btn${adv[0]==='go'?'':' ghost'}" data-a="go4"><span class="kbd">${k3(1)}</span>Go for it${rec('go')}</button>`+
+        (g.q!==5?`<button class="btn${adv[0]==='punt'?'':' ghost'}" data-a="punt"><span class="kbd">${k3(2)}</span>Punt${rec('punt')}</button>`:'')+
+        (d<=57?`<button class="btn${adv[0]==='fg'?'':' ghost'}" data-a="fg"><span class="kbd">${k3(3)}</span>Kick a ${d}-yard field goal${rec('fg')}</button>`:`<button class="btn ghost" disabled><span class="kbd">${k3(3)}</span>Field goal: too far (${d} yards)</button>`)+
+        tmx(g,off)+`</div><p class="muted">Going for it opens your playbook, including fake punts and fake field goals.</p></div>`;}
+    else if(offPick){if(g.tab==='T'&&!L.length)h+='<p class="muted">Fake punts and fake field goals show up here on fourth down.</p>';
       h+='<div class="plays">'+L.map((pl2,i)=>`<button class="play" data-a="call" data-i="${i}">${g.two&&g.hs!=='O'?'':playSvg(pl2)}<b><span class="kbd">${keyN(i)}</span>${pl2.n}</b><small>${FORMS[pl2.f].n} · ${pl2.d}</small></button>`).join('')+'</div>';
       const d=fgDist(),fourth=g.down===4&&!g.conv,ex=g.conv?'':(d<=57?`<button class="btn ghost sm" data-a="fg">Kick field goal (${d} yards)</button>`:'')+(fourth&&g.q!==5?'<button class="btn ghost sm" data-a="punt">Punt</button><button class="btn ghost sm" data-a="fake" data-v="punt">Fake punt</button>':'')+(fourth&&d<=57?'<button class="btn ghost sm" data-a="fake" data-v="fg">Fake field goal</button>':'')+(canKneel()?'<button class="btn ghost sm" data-a="kneel">Kneel</button>':'')+(g.run&&g.down<4&&!g.conv?`<button class="btn ghost sm" data-a="spike">Spike${kb(k2('K'))}</button>`:'')+(g.lastPlay&&!g.conv?`<button class="btn ghost sm" data-a="same">Same play${kb('R')}</button>`:'')+(g.drill?'':`<button class="btn ghost sm${g.hurry?' sel':''}" data-a="hurry">Hurry-up: ${g.hurry?'on':'off'}${kb('H')}</button>`)+tmx(g,off)+(g.drill?'':'<button class="btn ghost sm" data-a="simDrive">Sim drive</button>');
       if(ex)h=h.replace('<div class="plays">','<div class="row sp">'+ex+'</div><div class="plays">');if(!g.two)h+='<p class="muted tip">Tip: turn your phone sideways for a bigger field.</p>';}
@@ -321,7 +327,7 @@ const ACT={
   proRet(){if(!UI.confirmRet){UI.confirmRet=true;render();return;}UI.confirmRet=false;proRetire(false);render();$('#view').scrollTop=0;},
   proTr(){const sel=$('#proTeam');const e=proTrade(sel?+sel.value:-1);UI.proMsg=e||'You have been traded to '+S.teams[S.user].name+'.';UI.proOk=!e;render();$('#view').scrollTop=0;},
   pnNew(){if(!UI.confirmNew){UI.confirmNew=true;render();return;}UI.confirmNew=false;try{localStorage.removeItem(KEYP);}catch(e){}S=null;UI.proNew=true;UI.pn=null;render();$('#view').scrollTop=0;},
-  cont(){cardGo();},punt(){punt();},fg(){tryFG(false);},kick(){kickNow();},simRest(){simRest();}};
+  cont(){cardGo();},punt(){punt();},fg(){tryFG(false);},go4(){fourthGo();},kick(){kickNow();},simRest(){simRest();}};
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el)return;const f=ACT[el.dataset.a];if(f)f(el.dataset);});
 document.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;const el=ev.target.closest&&ev.target.closest('tr[data-a]');if(el)ACT[el.dataset.a](el.dataset);else if(ev.target.id==='edName'||ev.target.id==='edNum')ACT.edSave();});
 document.addEventListener('change',ev=>{const t=ev.target;
