@@ -53,6 +53,10 @@ const XFS={QB:[['gun','Gunslinger','Bullet passes that stay accurate under press
   S:[['hawk','Ball Hawk','Breaks on every throw and intercepts far more.'],['hammer','Hammer','Big hits break up passes and jar the ball loose.'],['closer','Closer','Faster in pursuit, and his tackles are never broken.']],
   K:[['clutch','Clutch','A much wider field goal target.'],['leg','Big Leg','Long field goals get much easier.'],['ice','Ice Veins','A huge target in the fourth quarter and overtime.']]};
 const XFON={QB:'Turns on after 2 completions.',RB:'Turns on after 2 runs of 4+ yards.',WR:'Turns on after 2 catches.',TE:'Turns on after 2 catches.',OL:'Always on.',DL:'Turns on after a sack or tackle for loss.',LB:'Turns on after 2 tackles.',CB:'Turns on after a pass breakup, an interception or 2 tackles.',S:'Turns on after a breakup, an interception or 2 tackles.',K:'Always on.'};
+// Rivalry games: each team's biggest rival. Their best players get an extra X-Factor for the game.
+const RIVAL_PAIRS=[['NE','NYJ'],['BUF','MIA'],['BAL','PIT'],['CIN','CLE'],['HOU','TEN'],['IND','JAX'],['KC','LV'],['DEN','LAC'],['DAL','PHI'],['NYG','WAS'],['CHI','GB'],['DET','MIN'],['ATL','NO'],['CAR','TB'],['SF','SEA'],['ARI','LAR']];
+const rivalAb=ab=>{for(const [a,b] of RIVAL_PAIRS){if(a===ab)return b;if(b===ab)return a;}return null;};
+const isRival=(A,B)=>!!(A&&B&&rivalAb(A.abbr)===B.abbr);
 const xfKey=p=>!p||!p.xf||!XFS[p.pos]?null:typeof p.xf==='string'?p.xf:XFS[p.pos][0][0];
 const xfInfo=p=>{const k=xfKey(p);return k?XFS[p.pos].find(x=>x[0]===k)||XFS[p.pos][0]:null;};
 const xfName=p=>{const x=xfInfo(p);return x?x[1]:'';},xfDesc=p=>{const x=xfInfo(p);return x?x[2]+' '+XFON[p.pos]:'';};

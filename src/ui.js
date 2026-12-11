@@ -112,7 +112,7 @@ function vHome(){if(S.phase==='draft')return vDraft();const U=S.teams[S.user],r=
   else{const m=userMatch(),lab=S.phase==='regular'?'Week '+(S.week+1)+' of '+S.schedule.length:roundName();
     if(m&&UI.setup)h+=setupCard(lab);
     else if(m){const home=m.h===S.user,opp=S.teams[home?m.a:m.h],rival=U.conf===opp.conf&&U.div===opp.div;
-      h+=`<section class="card hero"><p class="eyebrow">${lab} · ${home?'Home':'Away'}${rival?' · Division game':''}</p><div class="match">${teamBlock(U,r)}<span class="vs">${home?'vs':'at'}</span>${teamBlock(opp,ratings(opp))}</div><div class="row"><button class="btn" data-a="play">Play game</button><button class="btn ghost" data-a="sim">Sim game</button></div></section>`;}
+      h+=`<section class="card hero"><p class="eyebrow">${lab} · ${home?'Home':'Away'}${rival?' · Division game':''}${isRival(U,opp)?' · <span style="color:#ffd23f">🔥 Rivalry game: stars get an extra X-Factor</span>':''}</p><div class="match">${teamBlock(U,r)}<span class="vs">${home?'vs':'at'}</span>${teamBlock(opp,ratings(opp))}</div><div class="row"><button class="btn" data-a="play">Play game</button><button class="btn ghost" data-a="sim">Sim game</button></div></section>`;}
     else if(S.phase==='regular')h+=`<section class="card hero"><p class="eyebrow">${lab}</p><h2>Bye week</h2><p class="muted">No game for you this week. The rest of the league plays on.</p><div class="row"><button class="btn" data-a="sim">Continue</button></div></section>`;
     else{const alive=S.po&&(S.po.alive.A.includes(S.user)||S.po.alive.N.includes(S.user));
       h+=`<section class="card hero"><p class="eyebrow">${lab}</p><h2>${alive?'You earned a first-round bye':'Your season is over'}</h2><div class="row"><button class="btn" data-a="sim">${alive?'Continue':'Sim this round'}</button></div></section>`;}}
@@ -198,7 +198,7 @@ function vLeague(){let h='<div class="wrap">';const U=S.teams[S.user];h+=leaders
   h+='<section class="card"><h3>Your schedule</h3><p class="muted">Seventeen games in eighteen weeks: each division rival twice, plus one bye.</p><ul class="news">';
   S.schedule.forEach((wk,i)=>{const g=wk.find(x=>x.h===S.user||x.a===S.user);if(!g){h+=`<li>Week ${i+1}: <span class="muted">Bye</span></li>`;return;}const home=g.h===S.user,opp=S.teams[home?g.a:g.h];
     const res=g.hs==null?'':(()=>{const us=home?g.hs:g.as,th=home?g.as:g.hs;return ` <b class="${us>th?'good':'bad'}">${us>th?'W':'L'} ${us}-${th}</b>`;})();
-    h+=`<li>Week ${i+1}: ${home?'vs':'at'} ${sw(opp)} ${opp.name}${opp.conf===U.conf&&opp.div===U.div?' <span class="tag">Division</span>':''}${res}</li>`;});
+    h+=`<li>Week ${i+1}: ${home?'vs':'at'} ${sw(opp)} ${opp.name}${opp.conf===U.conf&&opp.div===U.div?' <span class="tag">Division</span>':''}${isRival(U,opp)?' <span class="tag" style="color:#ffd23f;border-color:#ffd23f">🔥 Rivalry</span>':''}${res}</li>`;});
   $('#view').innerHTML=h+'</ul></section></div>';}
 
 // ===== in-game panel =====

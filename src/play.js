@@ -87,7 +87,7 @@ const inp={k:{},kx:0,kz:0,sx:0,sz:0,p1x:0,p1z:0,p2x:0,p2z:0,stick:null};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const isOL=e=>e.role==='LT'||e.role==='LG'||e.role==='C'||e.role==='RG'||e.role==='RT';
 const uoff=()=>gm.poss==='U';
-const zOn=(e,pos)=>e&&e.zone&&e.rp.pos===pos,zx=(e,k)=>!!(e&&e.zone&&xfKey(e.rp)===k);
+const zOn=(e,pos)=>e&&e.zone&&e.rp.pos===pos,zx=(e,k)=>!!(e&&((e.zone&&xfKey(e.rp)===k)||(gm&&gm.rivXF&&gm.rivXF[e.rp.id]===k)));
 const XF_SPD={wreck:1.05,escape:1.06,deep:1.06,seam:1.05,hands:1.03,speed:1.1,blitz:1.08,lock:1.05,press:1.05,closer:1.08};
 
 function makeKit(T,key){const U0=uniOf(T),u=U0[key]||U0.H,j=u[0],p=u[2];
@@ -101,8 +101,8 @@ function jerseyName(n){n=String(n).trim();const w=n.split(/\s+/);while(w.length>
 const BODY={OL:[1.22,1.04],DL:[1.16,1.03],TE:[1.08,1.03],LB:[1.06,1.01],QB:[1.0,1.02],RB:[1.04,0.96],WR:[0.93,1.02],CB:[0.92,0.99],S:[0.96,1.0],K:[0.92,0.98],P:[0.93,1.0]};
 function looks(rp){let h=(((rp.id||1)*2654435761)>>>0);const r=()=>{h=(h*1103515245+12345)>>>0;return (h>>>8)/16777216;};const b=BODY[rp.pos]||[1,1],big=rp.pos==='OL'||rp.pos==='DL';
   return {bw:b[0]+(r()-0.5)*0.09,bh:b[1]+(r()-0.5)*0.06,gait:0.92+r()*0.16,bp:r()*6.28,visor:!big&&r()<0.24,eb:r()<0.3,sl:r()<0.3?(r()<0.55?'#16181c':'#f2f2f2'):null,towel:!big&&rp.pos!=='K'&&r()<0.35,shoe:r()<0.5?'#f4f4f4':r()<0.8?'#16181c':null,glove:r()<0.3?'#f2f2f2':r()<0.5?'#16181c':null,cage:big||rp.pos==='LB'||rp.pos==='TE',hips:r()<0.4};}
-function mkEnt(side,team,role,rp,x,z,kit,stance){const zs=gm.zone[rp.id],zone=!!rp.xf&&(rp.pos==='OL'||rp.pos==='K'||!!(zs&&zs.on));
-  return {side,team,role,rp,x,z:Math.min(z,108),y:0,vy:0,vx:0,vz:0,dir:side==='O'?0:Math.PI,pdir:0,max:(5.2+(rp.spd-50)*0.07)*(zone&&XF_SPD[xfKey(rp)]||1)*(team==='A'&&!gm.two?1+0.012*clamp(dk(),0,2.2):1)*(gm.wx&&gm.wx.sky==='snow'?0.95:gm.wx&&gm.wx.sky==='rain'?0.98:1),kit,skin:skinOf(rp),lk:looks(rp),num:String(rp.num),nm:jerseyName(rp.n),cap:!!rp.cap,zone,
+function mkEnt(side,team,role,rp,x,z,kit,stance){const zs=gm.zone[rp.id],rv=gm.rivXF&&gm.rivXF[rp.id],zone=!!rp.xf&&(rp.pos==='OL'||rp.pos==='K'||!!(zs&&zs.on));
+  return {side,team,role,rp,x,z:Math.min(z,108),y:0,vy:0,vx:0,vz:0,dir:side==='O'?0:Math.PI,pdir:0,max:(5.2+(rp.spd-50)*0.07)*(zone&&XF_SPD[xfKey(rp)]||1)*(rv&&rv!==xfKey(rp)&&XF_SPD[rv]||1)*(team==='A'&&!gm.two?1+0.012*clamp(dk(),0,2.2):1)*(gm.wx&&gm.wx.sky==='snow'?0.95:gm.wx&&gm.wx.sky==='rain'?0.98:1),kit,skin:skinOf(rp),lk:looks(rp),num:String(rp.num),nm:jerseyName(rp.n),cap:!!rp.cap,zone,
   pose:{lean:0,lTh:0,rTh:0,lKn:0,rKn:0,lArm:0,rArm:0,lEl:0,rEl:0,fall:0,hop:0,spread:0.12,roll:0},ph:Math.random()*6,anim:'idle',animT:0,stance,down:false,stun:0,eng:null,engT:0,shedAt:0,freeUntil:0,tklCd:0,fallDir:1,fallAmt:1,rollT:0,spl:null,
   face:null,route:null,wp:0,cutT:-9,blk:null,beat:0,juke:0,jukeCd:0,slow:0,stumble:0,cover:null,cush:0,lag:0.2,react:0.25,blitz:false,crash:false,dbl:false,zn:null,dz:null,bite:0,lunge:0,lx:0,lz:0,drag:null,wrap:null,brk:false,key:0,sx:null,sy:0,R:null,hip:1};}
 
@@ -113,6 +113,10 @@ function startGame(opp,userHome,uU,uO,opt){opt=opt||{};const U=opt.U||S.teams[S.
   gm.ps={};gm.pend=null;gm.to={U:3,A:3};gm.run=false;gm.pc=null;gm.recv1='U';gm.injLog=[];gm.QL=(opt.ql||S.qlen||4)*60;gm.clock=gm.QL;gm.quick=!!opt.quick;gm.two=!!opt.two;gm.drill=opt.drill||null;gm.hls=[];gm.ctl2=null;gm.hurry=false;
   gm.road=!!opt.road;if(opt.pro){gm.pro={id:opt.pro.id,pos:opt.pro.pos,side:proSide(opt.pro.pos),n:opt.pro.n};gm.playDef=gm.pro.side==='D';}
   gm.wx=gm.drill?{sky:'clear',wind:0,wdir:1,night:false,indoor:true}:gameWeather(gm.home);if(gm.drill){gm.to={U:0,A:0};gm.playDef=true;}
+  // Rivalry game: the two best players on each side (not linemen or kickers) get an extra X-Factor, switched on all game.
+  gm.rival=!gm.drill&&isRival(U,opp);gm.rivXF={};gm.rivList=[];
+  if(gm.rival)for(const [T,side] of [[U,'U'],[opp,'A']]){const L=side==='U'?gm.LU:gm.LO,seen=new Set(),pool=[];for(const k in L){const v=L[k];for(const p of (Array.isArray(v)?v:[v]))if(p&&p.pos&&!seen.has(p.id)&&XFS[p.pos]&&p.pos!=='OL'&&p.pos!=='K'){seen.add(p.id);pool.push(p);}}
+    for(const p of pool.sort((a,b)=>b.ovr-a.ovr).slice(0,2)){const own=xfKey(p),opts=XFS[p.pos].filter(x=>x[0]!==own);const k=opts[p.id%opts.length][0];gm.rivXF[p.id]=k;gm.rivList.push({p,k,side});}}
   buildCrowd(gm.home);showGame();crowdStart();if(gm.drill)drillNext();else startIntro();}
 function startDrive(side,pos){gm.run=false;gm.ret=null;gm.loose=null;gm.fumRet=false;gm.poss=side;FLIP=side==='A'&&!gm.two;gm.camSnap=true;gm.ko=false;gm.conv=false;gm.pos=clamp(Math.round(pos),1,99);gm.down=1;gm.toGo=Math.min(10,100-gm.pos);gm.bx=0;setHuddle();
   if(gm&&gm.phase==='huddle'&&gm.playDef&&!gm.drill)flash(gm.two?(side==='U'?gm.U:gm.O).name+' ball':side==='A'?'Defense':'Offense');}
@@ -664,11 +668,11 @@ function startIntro(){gm.phase='intro';const H=gm.home,V=gm.userHome?gm.O:gm.U,c
   introCard(1);document.getElementById('cap').hidden=true;capT=0;renderPanel();
   const st=stadOf(H);say([[0,'Welcome to '+stadName(H)+'. '+st[4]],[0,'Hello everybody, I\'m '+BOOTH[0]+', alongside '+BOOTH[1]+'. '+V.name+' visit '+H.name+(gm.wx.night?' tonight. ':' today. ')+weatherWords(gm.wx)+'.']],false,true);}
 function introCard(k){const I=gm.intro,H=I.H,V=I.V,st=stadOf(H),el=document.getElementById('intro');let h='';
-  if(k===1)h='<p class="eyebrow">Welcome to</p><h2>'+esc(stadName(H))+'</h2><p class="sub">'+esc(H.name)+' · '+ROOF[st[0]]+' · '+st[3]+',000 seats</p><p class="x">'+esc(st[4])+'</p><p class="x">'+esc(weatherWords(gm.wx))+(gm.wx.night?' · Night game':'')+'</p>';
+  if(k===1)h='<p class="eyebrow">'+(gm.rival?'🔥 Rivalry game · ':'')+'Welcome to</p><h2>'+esc(stadName(H))+'</h2><p class="sub">'+esc(H.name)+' · '+ROOF[st[0]]+' · '+st[3]+',000 seats</p><p class="x">'+esc(st[4])+'</p><p class="x">'+esc(weatherWords(gm.wx))+(gm.wx.night?' · Night game':'')+'</p>';
   else if(k===2)h='<p class="eyebrow">The visitors</p><h2>'+esc(V.name)+'</h2><p class="sub">'+V.w+'-'+V.l+' · '+ratings(V).ovr+' overall</p>';
   else if(k===3)h='<p class="eyebrow">Now taking the field</p><h2>'+esc(H.name)+'</h2><p class="sub">'+H.w+'-'+H.l+' · '+ratings(H).ovr+' overall</p><p class="x">'+esc(I.cfg.line)+'</p>';
   else{const caps=gm.U.roster.filter(x=>x.cap).map(x=>x.n),xs=[...gm.U.roster,...gm.O.roster].filter(x=>x.xf).sort((a,b)=>b.ovr-a.ovr).slice(0,4).map(x=>x.n+' ('+xfName(x)+')');
-    h='<p class="eyebrow">Today\'s matchup</p><h2>'+esc(V.name)+' at '+esc(H.name)+'</h2><p class="sub">'+V.w+'-'+V.l+' at '+H.w+'-'+H.l+'</p>'+(caps.length?'<p class="x">Your captains: '+caps.map(esc).join(', ')+'</p>':'')+(xs.length?'<p class="x">X-Factors to watch: '+xs.map(esc).join(', ')+'</p>':'');}
+    h='<p class="eyebrow">Today\'s matchup</p><h2>'+esc(V.name)+' at '+esc(H.name)+'</h2><p class="sub">'+V.w+'-'+V.l+' at '+H.w+'-'+H.l+'</p>'+(caps.length?'<p class="x">Your captains: '+caps.map(esc).join(', ')+'</p>':'')+(xs.length?'<p class="x">X-Factors to watch: '+xs.map(esc).join(', ')+'</p>':'')+(gm.rival?'<p class="x" style="color:#ffd23f">🔥 Rivalry game! Rivalry X-Factors: '+gm.rivList.map(r=>esc(r.p.n)+' ('+XFS[r.p.pos].find(x=>x[0]===r.k)[1]+')').join(', ')+'</p>':'');}
   el.innerHTML=h;el.hidden=false;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');}
 function camLook(x,y,z,tx,ty,tz){cam.x=x;cam.y=y;cam.z=z;cam.yaw=Math.atan2(tx-x,tz-z);cam.pitch=Math.atan2(y-ty,Math.hypot(tx-x,tz-z));}
 const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},lerp=(a,b,u)=>a+(b-a)*u;
@@ -709,7 +713,7 @@ function stepIntro(dt){const I=gm.intro,t0=I.t;I.t+=dt;const t=I.t,cfg=I.cfg,fx=
     else if(p.k==='c'){p.x+=Math.sin(gm.now*3+p.max)*dt;if(p.y<0.05){p.y=0.05;p.vy=0;p.vx=p.vz=0;}}out.push(p);}
   gm.fx=out.length>900?out.slice(-900):out;
   if(t>IT.end)endIntro();}
-function endIntro(){if(!gm||gm.phase!=='intro')return;document.getElementById('intro').hidden=true;gm.intro=null;gm.ents=[];gm.fx=[];gm.emit=[];gm.towel=null;gm.dim=0;gm.banner=null;cam.x=0;cam.y=10.5;cam.yaw=0;cam.pitch=0.36;startToss(false);}
+function endIntro(){if(!gm||gm.phase!=='intro')return;if(gm.rival)setTimeout(()=>{if(gm&&gm.rival)flash('🔥 Rivalry game! Stars get an extra X-Factor');},600);document.getElementById('intro').hidden=true;gm.intro=null;gm.ents=[];gm.fx=[];gm.emit=[];gm.towel=null;gm.dim=0;gm.banner=null;cam.x=0;cam.y=10.5;cam.yaw=0;cam.pitch=0.36;startToss(false);}
 // Little synthesized sounds for the pregame: drums, the horn, fireworks, fire, cannons, the banner.
 function sfx(k){try{if(!AC||S.crowd===false)return;const t=AC.currentTime,g=AC.createGain();g.connect(AC.destination);
   const noise=(dur,f,type)=>{const n=Math.floor(AC.sampleRate*dur),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);const s=AC.createBufferSource();s.buffer=b;const fl=AC.createBiquadFilter();fl.type=type||'lowpass';fl.frequency.value=f;s.connect(fl);fl.connect(g);s.start(t);};
@@ -1103,7 +1107,7 @@ function updCam(dt){if(gm.phase==='intro')return;cam.yaw=0;const uo=uoff()||gm.t
 // ----- frame loop, HUD, input -----
 function flash(t){const el=document.getElementById('flash');el.textContent=t;el.classList.add('on');flashT=1.9;}
 function fmtClock(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
-function whoTag(e,pre){const rp=e.rp,T=e.team==='U'?gm.U:gm.O;return sw(T)+' '+(pre||'')+'<b>#'+e.num+' '+esc(rp.n)+'</b> <span>'+rp.pos+' · '+rp.ovr+' OVR</span>'+(rp.xf?' <em class="xf'+(e.zone?'':' off')+'">X</em> <span>'+xfName(rp)+(e.zone?' is on':'')+'</span>':'');}
+function whoTag(e,pre){const rp=e.rp,T=e.team==='U'?gm.U:gm.O;return sw(T)+' '+(pre||'')+'<b>#'+e.num+' '+esc(rp.n)+'</b> <span>'+rp.pos+' · '+rp.ovr+' OVR</span>'+(rp.xf?' <em class="xf'+(e.zone?'':' off')+'">X</em> <span>'+xfName(rp)+(e.zone?' is on':'')+'</span>':'')+(gm.rivXF&&gm.rivXF[rp.id]?' <em class="xf">🔥</em> <span>Rivalry: '+XFS[rp.pos].find(x=>x[0]===gm.rivXF[rp.id])[1]+'</span>':'');}
 function updHud(){const g=gm;if(g.drill){const D=g.drill,s='<div class="mid"><b>'+DRILLS[D.kind][0]+' drill</b><span>Rep '+Math.min(D.n+1,D.reps)+' of '+D.reps+' · '+(D.kind==='pass'?D.score+' complete':D.kind==='def'?D.yds+' yards allowed':D.kind==='kick'?D.score+' made':'Average start '+(D.n?Math.round(D.yds/D.n):'-'))+'</span></div><button class="btn ghost sm" data-a="drillQuit">Quit drill</button>';if(s!==hudStr){hudStr=s;document.getElementById('bug').innerHTML=s;}}else updBug(g);updWho(g);}
 function updBug(gm0){const g=gm0,A=g.userHome?g.O:g.U,Hm=g.home,as=g.userHome?g.them:g.us,hs=g.userHome?g.us:g.them,uo=g.poss==='U',PT=uo?g.U:g.O,DT=uo?g.O:g.U;
   const ord=['1st','2nd','3rd','4th'][Math.min(3,g.down-1)],goal=g.pos+g.toGo>=100;
