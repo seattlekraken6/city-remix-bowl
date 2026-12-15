@@ -1137,12 +1137,13 @@ function frame(ts){if(!gm){rafOn=false;return;}if(window.TNTBridge&&TNTBridge.pa
   if(capT>0){capT-=real;if(capT<=0)document.getElementById('cap').hidden=true;}
   if(gm.phase==='intro')stepIntro(real);if(!gm){rafOn=false;return;}crowdMood(real);clockStep(real);if(!gm){rafOn=false;return;}
   updCam(real);updHud();renderGame();requestAnimationFrame(frame);}
-function fitCanvas(){if(!cv)return;const st=document.getElementById('stage');DPR=Math.min(2,window.devicePixelRatio||1);W=Math.max(2,Math.round(st.clientWidth*DPR));H=Math.max(2,Math.round(st.clientHeight*DPR));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}}
+function fitCanvas(){if(!cv)return;const st=document.getElementById('stage');DPR=Math.min(2,window.devicePixelRatio||1);W=Math.max(2,Math.round(st.clientWidth*DPR));H=Math.max(2,Math.round(st.clientHeight*DPR));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}for(const id of ['bg','gl']){const c=document.getElementById(id);if(c&&(c.width!==W||c.height!==H)){c.width=W;c.height=H;}}}
 function showGame(){document.getElementById('game').hidden=false;hudStr='';whoStr='x';fitCanvas();if(!rafOn){rafOn=true;lastTs=performance.now();requestAnimationFrame(frame);}}
 function hideGame(){document.getElementById('game').hidden=true;}
 function setKeys(){const k=inp.k;inp.kx=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0);inp.kz=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0);
   inp.p1x=(k.KeyD?1:0)-(k.KeyA?1:0);inp.p1z=(k.KeyW?1:0)-(k.KeyS?1:0);inp.p2x=(k.ArrowRight?1:0)-(k.ArrowLeft?1:0);inp.p2z=(k.ArrowUp?1:0)-(k.ArrowDown?1:0);}
 function initInput(){cv=document.getElementById('cv');ctx=cv.getContext('2d');
+  {const gc=document.getElementById('gl'),bc=document.getElementById('bg');if(gc&&bc&&g3Init(gc))bgx=bc.getContext('2d');else{if(gc)gc.hidden=true;if(bc)bc.hidden=true;}}
   if(window.ResizeObserver)new ResizeObserver(fitCanvas).observe(document.getElementById('stage'));addEventListener('resize',fitCanvas);
   addEventListener('keydown',ev=>{if(!gm)return;const c=ev.code,ph=gm.phase,tg=ev.target;if(tg&&tg.tagName&&/INPUT|SELECT|TEXTAREA/.test(tg.tagName))return;
     if(c==='Space'||c==='Tab'||c.startsWith('Arrow')||(gm.two&&(c==='Enter'||c==='Slash'||c==='Quote'||c==='Semicolon')))ev.preventDefault();inp.k[c]=true;setKeys();if(ev.repeat)return;
