@@ -252,6 +252,7 @@ function g3Frame(g,list){const gl=GL.gl,cv=G3.cv;if(cv.width!==W||cv.height!==H)
   GL.begin(g3VP(),W,H);G3.sh=-1;G3.pw=-1;
   gl.uniform1f(GL.L.uSp,1);gl.uniform3f(GL.L.uEye,cam.x,cam.y,cam.z);const ld=[-0.28,0.8,-0.53],ll=Math.hypot(...ld);gl.uniform3f(GL.L.uLD,ld[0]/ll,ld[1]/ll,ld[2]/ll);
   g3sh(0,8);GL.draw(G3.fieldM,null,WHITE,G3.fieldT,0);
+  g3Stadium(g);if(g.phase==='intro')g3Tunnels(g);
   gl.disable(gl.DEPTH_TEST);GL.blend(true);
   // cast shadows: each player flattened onto the grass along the sun, every pixel darkened once (stencil)
   {const m=new Float32Array(16);m[0]=1;m[4]=-ld[0]/ld[1];m[6]=-ld[2]/ld[1];m[10]=1;m[13]=0.01;m[15]=1;
