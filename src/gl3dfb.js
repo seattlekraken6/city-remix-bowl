@@ -228,6 +228,8 @@ function g3Ground(g,list){const mb=new MB(),up=[0,1,0],y=0.01;
     if(o.k==='q'){const a=[o.x1,y,o.z1],b=[o.x2,y,o.z1],c=[o.x2,y,o.z2],d=[o.x1,y,o.z2];tri(a,b,c,col,col,col);tri(a,c,d,col,col,col);}
     else if(o.k==='l'){const dx=o.x2-o.x1,dz=o.z2-o.z1,l=Math.hypot(dx,dz)||1,nx=-dz/l*o.w/2,nz=dx/l*o.w/2,a=[o.x1+nx,y,o.z1+nz],b=[o.x2+nx,y,o.z2+nz],c=[o.x2-nx,y,o.z2-nz],d=[o.x1-nx,y,o.z1-nz];
       tri(a,b,c,col,col,col);tri(a,c,d,col,col,col);}
+    else if(o.k==='t'){const P=o.p;tri([P[0][0],y,P[0][1]],[P[1][0],y,P[1][1]],[P[2][0],y,P[2][1]],col,col,col);}
+    else if(o.k==='p'){const P=o.p;let cx=0,cz=0;for(const q of P){cx+=q[0];cz+=q[1];}cx/=P.length;cz/=P.length;for(let i=0;i<P.length;i++){const q=P[i],r=P[(i+1)%P.length];tri([cx,y,cz],[q[0],y,q[1]],[r[0],y,r[1]],col,col,col);}}
     else if(o.k==='r'){const N=40,r0=o.r-o.th/2,r1=o.r+o.th/2;for(let i=0;i<N;i++){const a0=i/N*6.2832,a1=(i+1)/N*6.2832,c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
       const A=[o.x+c0*r0,y,o.z+s0*r0],B=[o.x+c0*r1,y,o.z+s0*r1],C=[o.x+c1*r1,y,o.z+s1*r1],D=[o.x+c1*r0,y,o.z+s1*r0];tri(A,B,C,col,col,col);tri(A,C,D,col,col,col);}}}
   if(!mb.d.length)return;G3.dynG=GL.dyn(G3.dynG,new Float32Array(mb.d));GL.draw(G3.dynG,null,WHITE,GL.white,0);}
@@ -255,11 +257,13 @@ function g3Frame(g,list){const gl=GL.gl,cv=G3.cv;if(cv.width!==W||cv.height!==H)
   g3Stadium(g);if(g.phase==='intro')g3Tunnels(g);
   gl.disable(gl.DEPTH_TEST);GL.blend(true);
   // cast shadows: each player flattened onto the grass along the sun, every pixel darkened once (stencil)
-  {const m=new Float32Array(16);m[0]=1;m[4]=-ld[0]/ld[1];m[6]=-ld[2]/ld[1];m[10]=1;m[13]=0.01;m[15]=1;
+  const outside=g.phase==='intro'&&cam.y>30;
+  if(!outside){const m=new Float32Array(16);m[0]=1;m[4]=-ld[0]/ld[1];m[6]=-ld[2]/ld[1];m[10]=1;m[13]=0.01;m[15]=1;
     GL.pre=m;GL.flat=[0,0,0,night?0.2:roof==='D'?0.22:wx.sky==='rain'?0.16:0.34];gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,0xff);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);
     for(const e of g.ents)g3Player(e,g,true,true);
     GL.pre=null;GL.flat=null;gl.disable(gl.STENCIL_TEST);}
-  g3Ground(g,list);GL.blend(false);gl.enable(gl.DEPTH_TEST);
+  if(!outside)g3Ground(g,list);GL.blend(false);gl.enable(gl.DEPTH_TEST);
   if(g.phase!=='intro'&&!g.drill)g3Sidelines(g);
+  if(!g.drill)g3Chains(g);
   for(const e of g.ents){const d=toCam(RX(e.x),1,RZ(e.z))[2];g3Player(e,g,d>48);}
   g3Ball(g);g3Posts(g.home);}

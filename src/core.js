@@ -56,7 +56,9 @@ const XFON={QB:'Turns on after 2 completions.',RB:'Turns on after 2 runs of 4+ y
 // Rivalry games: each team's biggest rival. Their best players get an extra X-Factor for the game.
 const RIVAL_PAIRS=[['NE','NYJ'],['BUF','MIA'],['BAL','PIT'],['CIN','CLE'],['HOU','TEN'],['IND','JAX'],['KC','LV'],['DEN','LAC'],['DAL','PHI'],['NYG','WAS'],['CHI','GB'],['DET','MIN'],['ATL','NO'],['CAR','TB'],['SF','SEA'],['ARI','LAR']];
 const rivalAb=ab=>{for(const [a,b] of RIVAL_PAIRS){if(a===ab)return b;if(b===ab)return a;}return null;};
-const isRival=(A,B)=>!!(A&&B&&rivalAb(A.abbr)===B.abbr);
+// Every division game is a rivalry game; each team also has one named arch-rival (which may sit outside its division).
+const isDivRival=(A,B)=>!!(A&&B&&A!==B&&A.conf&&A.conf===B.conf&&A.div===B.div);
+const isRival=(A,B)=>!!(A&&B&&A!==B&&(rivalAb(A.abbr)===B.abbr||isDivRival(A,B)));
 const xfKey=p=>!p||!p.xf||!XFS[p.pos]?null:typeof p.xf==='string'?p.xf:XFS[p.pos][0][0];
 const xfInfo=p=>{const k=xfKey(p);return k?XFS[p.pos].find(x=>x[0]===k)||XFS[p.pos][0]:null;};
 const xfName=p=>{const x=xfInfo(p);return x?x[1]:'';},xfDesc=p=>{const x=xfInfo(p);return x?x[2]+' '+XFON[p.pos]:'';};

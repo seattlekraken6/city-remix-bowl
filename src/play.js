@@ -164,7 +164,7 @@ function buildRoute(e,wps){const dx0=e.x-gm.bx,sg=dx0<-0.5?-1:1;
   if(!last.stop){const prev=pts.length>1?pts[pts.length-2]:{x:e.x,z:e.z};let dx=last.x-prev.x,dz=last.z-prev.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;let k=40;
     if(dx>0.01)k=Math.min(k,(25.3-last.x)/dx);if(dx<-0.01)k=Math.min(k,(-25.3-last.x)/dx);if(dz>0.01)k=Math.min(k,(108.5-last.z)/dz);if(dz<-0.01)k=Math.min(k,(last.z-(gm.pos-3))/-dz);
     if(k>0.6)pts.push({x:last.x+dx*k,z:last.z+dz*k,stop:true});else last.stop=true;}
-  return pts;}
+  e.rstop=!!(wps[wps.length-1]||[])[2];return pts;}
 function alignDef(dc){const by=gm.by,z0=gm.pos,bx=gm.bx,A=DEF[dc];
   for(const role in A){const a=A[role],d=by[role],cb=role[0]==='C',wr=by[role==='CB1'?'WR1':'WR2'];
     if(a[0]==='m'){const m=by[a[1]],wide=Math.abs(m.x-bx)>7;
@@ -654,7 +654,8 @@ const INTRO_FX={ARI:[['fire','smoke'],'Fire shoots out of the tunnel and the des
 function introCfg(H){const c=INTRO_FX[H.abbr];if(c&&!H.lvl)return {fx:c[0],line:c[1],tow:c[2]||null};
   if(H.lvl==='hs')return {fx:['banner','drum'],line:'The band plays, the cheerleaders hold up the banner, and they bust right through it.'};
   if(H.lvl==='col')return {fx:['flag','drum','fireworks','smoke'],line:'The band, the flags, and a stadium full of students losing their minds.'};return {fx:['fire','smoke'],line:'Fire and smoke as they take the field.'};}
-const IT={fly:6.5,away:13,home:29,end:31.5};
+// tour: a look around the stadium before the teams come out (blimp shot, a pan across the crowd, a rise over the field)
+const IT={tour:11,fly:15.5,away:22,home:38,end:40.5};
 function introRoster(T){const L=T===gm.U?gm.LU:gm.LO;return [L.QB,L.RB,...(L.WR||[]).slice(0,3),L.TE,...(L.OL||[]).slice(0,3),...(L.DL||[]).slice(0,2),...(L.LB||[]).slice(0,2),...(L.CB||[]).slice(0,2),(L.S||[])[0]].filter(Boolean);}
 function introEnt(T,rp,x,z){const e=mkEnt('O',T===gm.U?'U':'A','IN',rp,x,z,T===gm.U?gm.kitU:gm.kitO,null);e.z=z;e.dir=Math.PI;e.go=1e9;e.path=[];e.pi=0;e.end='idle';return e;}
 function startIntro(){gm.phase='intro';const H=gm.home,V=gm.userHome?gm.O:gm.U,cfg=introCfg(H);gm.intro={t:0,cfg,shot:0,V,H};gm.fx=[];gm.emit=[];gm.ents=[];FLIP=false;
@@ -678,7 +679,10 @@ function camLook(x,y,z,tx,ty,tz){cam.x=x;cam.y=y;cam.z=z;cam.yaw=Math.atan2(tx-x
 const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},lerp=(a,b,u)=>a+(b-a)*u;
 function stepIntro(dt){const I=gm.intro,t0=I.t;I.t+=dt;const t=I.t,cfg=I.cfg,fx=cfg.fx,H=I.H,V=I.V,at=x=>t0<x&&t>=x;
   // ----- cameras -----
-  if(t<IT.fly){const u=ease(t/IT.fly);camLook(lerp(-30,-12,u),lerp(46,15,u),lerp(-46,10,u),lerp(0,0,u),0,lerp(55,72,u));}
+  if(t<4.2){const u=t/4.2,a=lerp(-2.5,-1.05,u),r=lerp(150,128,ease(u));camLook(Math.sin(a)*r,lerp(78,58,ease(u)),50+Math.cos(a)*r,0,0,50);}
+  else if(t<8){const u=ease((t-4.2)/3.8),b=lerp(-1.55,1.55,u);camLook(lerp(-3,3,u),6.5,48,Math.sin(b)*45,13,48+Math.cos(b)*45);}
+  else if(t<IT.tour){const u=ease((t-8)/(IT.tour-8));camLook(0,lerp(3,24,u),lerp(34,-18,u),0,lerp(10,4,u),lerp(120,95,u));}
+  else if(t<IT.fly){const u=ease((t-IT.tour)/(IT.fly-IT.tour));camLook(lerp(-30,-12,u),lerp(46,15,u),lerp(-46,10,u),0,0,lerp(55,72,u));}
   else if(t<IT.away){const u=ease((t-IT.fly)/(IT.away-IT.fly)),vs=V===gm.U?-1:1;camLook(vs*lerp(4,10,u),lerp(5.5,7,u),lerp(96,84,u),vs*lerp(21,27,u),1.4,lerp(116,96,u));}
   else if(t<IT.away+5.2){const u=ease((t-IT.away)/5.2);camLook(lerp(2.5,0.8,u),lerp(2.6,3.4,u),lerp(99,96,u),0,2.4,118);}
   else if(t<IT.away+10){const u=ease((t-IT.away-5.2)/4.8);let cx=0,cz=0,n=0;for(const e of gm.ents)if(e.team===(H===gm.U?'U':'A')&&e.go<t){cx+=e.x;cz+=e.z;n++;}if(n){cx/=n;cz/=n;}else cz=110;
@@ -1092,7 +1096,10 @@ function updPose(e,dt){const p=e.pose,sp=Math.hypot(e.vx,e.vz),t=gm.t,now=gm.now
   if(e.spin>t){e.dir+=dt*15;return;}
   let want=e.dir;if(e.face)want=Math.atan2(e.face.x-e.x,e.face.z-e.z);else if(sp>1)want=Math.atan2(e.vx,e.vz);
   let dd=want-e.dir;while(dd>Math.PI)dd-=2*Math.PI;while(dd<-Math.PI)dd+=2*Math.PI;e.dir+=dd*(1-Math.exp(-dt*12));}
-function updCam(dt){if(gm.phase==='intro')return;cam.yaw=0;const uo=uoff()||gm.two;let fx=gm.bx,fz=uo?gm.pos-5:gm.pos+5,back=uo?15.5:19;const b=gm.ball,c=gm.ctl,ph=gm.phase;
+// Camera views (V cycles them in a game): the TV angle, a tighter Madden-style zoom, the coaches' high All-22, a sideline view, and a low ball cam.
+const CAMS=['Broadcast','Zoom','High (All-22)','Sideline','Ball cam'];
+function cycleCam(){S.cam=((S.cam||0)+1)%CAMS.length;save();if(gm){gm.camSnap=false;flash('Camera: '+CAMS[S.cam]);hudStr='';}}
+function updCam(dt){if(gm.phase==='intro')return;const uo=uoff()||gm.two;let fx=gm.bx,fz=uo?gm.pos-5:gm.pos+5,back=uo?15.5:19;const b=gm.ball,c=gm.ctl,ph=gm.phase;
   if(ph==='intro')return;if(ph==='pat'){gm.camSnap=false;return;}
   let yT=10.5,pT=0.36;if((ph==='huddle'||ph==='presnap')&&!gm.ko){yT=12;pT=0.39;back+=1.5;fx*=0.6;if(uo)fz+=2.5;}
   if(ph==='kick'||ph==='kanim'){fx=gm.bx;fz=gm.kz+2;back=15;}
@@ -1102,7 +1109,13 @@ function updCam(dt){if(gm.phase==='intro')return;cam.yaw=0;const uo=uoff()||gm.t
     else if(!uo&&!gm.two&&gm.mode==='pocket'&&ph==='live'&&c){fx=c.x*0.6;fz=(c.z+gm.pos+5)/2;}
     else if(b&&b.loose){fx=b.x;fz=b.z;back=15;}
     else if(b&&b.held){fx=b.held.x;fz=b.held.z;if(!uo)back=16;}else if(gm.cele){fx=gm.cele.e.x;fz=gm.cele.e.z;back=11;}else if(gm.focus){fx=gm.focus.x;fz=gm.focus.z;}}
-  const k=gm.camSnap?1:1-Math.exp(-dt*4.5);gm.camSnap=false;cam.x+=(RX(fx)*0.7-cam.x)*k;cam.z+=(RZ(fz)-back-cam.z)*k;cam.y+=(yT-cam.y)*k;cam.pitch+=(pT-cam.pitch)*k;}
+  const cm=gm.drill?0:(S.cam||0);let xT=RX(fx)*0.7,zT=RZ(fz)-back,yawT=0;
+  if(cm===1){back*=0.6;yT*=0.56;pT-=0.03;xT=RX(fx)*0.85;zT=RZ(fz)-back;}
+  else if(cm===2){back=back*0.7+7;yT=yT*2.3+5;pT=0.9;xT=RX(fx)*0.35;zT=RZ(fz)-back;}
+  else if(cm===4){const pre=(ph==='huddle'||ph==='presnap')&&!gm.ko&&uo;back=pre?7.5:Math.min(back,9)*0.8;yT=pre?4.8:4.4;pT=pre?0.24:0.2;xT=RX(pre?gm.bx:fx);zT=RZ(pre?gm.pos-5:fz)-back;}
+  else if(cm===3){const rf=stadOf(gm.home)[0],inside=rf==='D'||rf==='T';yawT=-Math.PI/2;xT=inside?50:60;yT=inside?22:30;pT=inside?0.44:0.47;zT=RZ(fz)+(uo?5:2);}
+  const k=gm.camSnap?1:1-Math.exp(-dt*4.5);gm.camSnap=false;cam.yaw=(cam.yaw||0)+(yawT-(cam.yaw||0))*Math.min(1,k*1.4);if(Math.abs(cam.yaw)<1e-3)cam.yaw=0;
+  cam.zm=(cam.zm||1)+((cm===3?(/[DT]/.test(stadOf(gm.home)[0])?1.6:2.05):1)-(cam.zm||1))*k;cam.x+=(xT-cam.x)*k;cam.z+=(zT-cam.z)*k;cam.y+=(yT-cam.y)*k;cam.pitch+=(pT-cam.pitch)*k;}
 
 // ----- frame loop, HUD, input -----
 function flash(t){const el=document.getElementById('flash');el.textContent=t;el.classList.add('on');flashT=1.9;}
@@ -1114,7 +1127,7 @@ function updBug(gm0){const g=gm0,A=g.userHome?g.O:g.U,Hm=g.home,as=g.userHome?g.
   const spot=g.pos===50?'Midfield':(g.pos<50?PT.abbr+' '+g.pos:DT.abbr+' '+(100-g.pos)),dot='<em class="poss" title="Has the ball"></em>';
   const sit=g.ko?'Kickoff':g.conv?'Two-point try':(g.kanim||g.kick)?((g.kanim||g.kick).xp?'Extra point':(g.kanim||g.kick).dist+'-yard field goal'):g.phase==='pat'?'After the touchdown':ord+' &amp; '+(goal?'Goal':g.toGo)+' · '+spot;
   const tol=n=>'<span class="tol" title="Timeouts left">'+[0,1,2].map(i=>'<s'+(i<n?'':' class="off"')+'></s>').join('')+'</span>',tA=g.to?(A===g.U?g.to.U:g.to.A):0,tH=g.to?(Hm===g.U?g.to.U:g.to.A):0,pcOn=(g.phase==='huddle'||g.phase==='presnap')&&!g.ko&&!g.conv&&g.pc!=null,pcs=pcOn?Math.max(0,Math.ceil(g.pc)):0;
-  const s=`<div class="tm">${sw(A)}<b>${A.abbr}</b>${tol(tA)}${PT===A?dot:''}<i>${as}</i></div><div class="mid"><b>${g.q>=5?'OT':'Q'+g.q+' '+fmtClock(g.clock)}${g.run&&g.q!==5&&pcOn?'<em class="run" title="Clock running"></em>':''}${pcOn?'<em class="pc'+(pcs<=10?' low':'')+'">:'+String(pcs).padStart(2,'0')+'</em>':''}</b><span>${sit}</span></div><div class="tm"><i>${hs}</i>${PT===Hm?dot:''}${tol(tH)}<b>${Hm.abbr}</b>${sw(Hm)}</div>${g.flag?'<span class="flagchip">Flag</span>':''}${g.phase==='replay'?'<span class="flagchip rp">Replay</span>':''}${wxChip(g)}${g.phase==='replay'?'':'<button class="btn ghost sm" data-a="simRest">Sim<span class="wide"> rest</span></button>'}`;
+  const s=`<div class="tm">${sw(A)}<b>${A.abbr}</b>${tol(tA)}${PT===A?dot:''}<i>${as}</i></div><div class="mid"><b>${g.q>=5?'OT':'Q'+g.q+' '+fmtClock(g.clock)}${g.run&&g.q!==5&&pcOn?'<em class="run" title="Clock running"></em>':''}${pcOn?'<em class="pc'+(pcs<=10?' low':'')+'">:'+String(pcs).padStart(2,'0')+'</em>':''}</b><span>${sit}</span></div><div class="tm"><i>${hs}</i>${PT===Hm?dot:''}${tol(tH)}<b>${Hm.abbr}</b>${sw(Hm)}</div>${g.flag?'<span class="flagchip">Flag</span>':''}${g.phase==='replay'?'<span class="flagchip rp">Replay</span>':''}${wxChip(g)}${g.phase==='replay'||g.two?'':'<button class="btn ghost sm" data-a="cam" title="Change camera (V)">📷<span class="wide"> '+CAMS[S.cam||0]+'</span></button>'}${g.phase==='replay'?'':'<button class="btn ghost sm" data-a="simRest">Sim<span class="wide"> rest</span></button>'}`;
   if(s!==hudStr){hudStr=s;document.getElementById('bug').innerHTML=s;}}
 function wxChip(g){const w=g.wx;if(!w||w.indoor||(w.sky==='clear'&&w.wind<10))return '';return '<span class="wxchip">'+(w.sky==='snow'?'Snow':w.sky==='rain'?'Rain':'Wind')+(w.wind>=6?' · '+w.wind+' mph':'')+'</span>';}
 function updWho(g){if(g.pro){const pe=proEnt(),k=g.phase+'|'+(!!pe&&g.carrier===pe)+'|'+(!!pe&&g.ctl===pe)+'|'+!!g.ret+'|'+!!(g.ball&&g.ball.fly&&g.ball.target===pe);if(k!==g.pk){g.pk=k;if(g.phase==='live')renderPanel();}}
@@ -1147,6 +1160,7 @@ function initInput(){cv=document.getElementById('cv');ctx=cv.getContext('2d');
   if(window.ResizeObserver)new ResizeObserver(fitCanvas).observe(document.getElementById('stage'));addEventListener('resize',fitCanvas);
   addEventListener('keydown',ev=>{if(!gm)return;const c=ev.code,ph=gm.phase,tg=ev.target;if(tg&&tg.tagName&&/INPUT|SELECT|TEXTAREA/.test(tg.tagName))return;
     if(c==='Space'||c==='Tab'||c.startsWith('Arrow')||(gm.two&&(c==='Enter'||c==='Slash'||c==='Quote'||c==='Semicolon')))ev.preventDefault();inp.k[c]=true;setKeys();if(ev.repeat)return;
+    if(c==='KeyV'&&ph!=='replay'&&!gm.two){cycleCam();ev.preventDefault();return;}
     if(ph==='replay'){const R=gm.rp;if(c==='Space'){R.paused=!R.paused;renderPanel();}else if(c==='KeyC'){R.ang=(R.ang+1)%ANGLES.length;gm.camSnap=true;renderPanel();}else if(c==='KeyS'){R.spd=R.spd===1?0.35:1;renderPanel();}
       else if(c==='KeyR'){R.t=R.list[R.i].frames[0].t;}else if(c==='KeyN'&&R.i<R.list.length-1){R.i++;rpLoad();}else if(c==='Escape'||c==='Enter'||c==='KeyX')endReplay();return;}
     // In two-player games the right side of the keyboard belongs to player 2.
